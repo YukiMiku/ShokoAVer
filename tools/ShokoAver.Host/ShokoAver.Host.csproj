@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework>
     <Version>5.3.3</Version><AssemblyVersion>5.3.3.0</AssemblyVersion><FileVersion>5.3.3.0</FileVersion>
     <InformationalVersion>tag=v5.3.3,channel=Stable,commit=892461188e5f1cc3cc</InformationalVersion>
-    <DReferenceDirectory Condition="'$(DReferenceDirectory)'==''">../../work/phase0-20261115-141105/test-server</DReferenceDirectory>
+    <DReferenceDirectory Condition="'$(DReferenceDirectory)'==''">$(MSBuildThisFileDirectory)../../artifacts/shoko</DReferenceDirectory>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/><FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF"/>

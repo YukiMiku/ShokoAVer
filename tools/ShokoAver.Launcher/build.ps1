@@ -1,7 +1,7 @@
 param([string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo 'work\launcher-publish' }
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo 'artifacts\launcher' }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'

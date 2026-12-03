@@ -6,6 +6,8 @@ Windows x64 原生 C# / .NET 8 / WPF 媒体管理应用，整合 Anime 与 JAV �
 
 安装 Windows .NET 8 SDK。桌面应用与测试：
 
+开发只需保留此仓库：`src` 为应用源码，`tests` 为回归测试，`tools` 为宿主与启动器，`third-party/Shoko` 为定制核心源码。素材、许可证和文档随仓库保留。编译产物统一放入 `artifacts`；旧发布包、测试资料库和个人配置不需要留在工作区。
+
 ```powershell
 dotnet build src/ShokoAver.Desktop -c Release
 dotnet run --project tests/ShokoAver.Tests -c Release
@@ -36,6 +38,8 @@ ShokoAver 自有代码采用根目录 MIT 许可证。Shoko、NuGet 依赖及其
 dotnet publish third-party/Shoko/Shoko.Server/Shoko.Server.csproj -c Release -r win-x64 --self-contained false -o artifacts/shoko
 dotnet publish tools/ShokoAver.Host -c Release -r win-x64 --self-contained false -p:DReferenceDirectory="$PWD/artifacts/shoko" -o artifacts/host
 ```
+
+宿主默认也从 `artifacts/shoko` 读取核心构建结果；启动器默认输出到 `artifacts/launcher`。构建不依赖历史工作目录中的发布包或临时文件。
 
 实际分发继续使用已验证的定制核心，重建结果不可未经验证覆盖正在使用的数据目录。个人资料库、密钥、日志、备份均不属于源码仓库。图片素材由项目提供，第三方依赖按原许可分发。
 
