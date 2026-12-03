@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF><OutputType>WinExe</OutputType>
+    <AssemblyName>ShokoAver</AssemblyName><Version>0.1.0</Version><ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>assets/ShokoAver.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../ShokoAver.Core/ShokoAver.Core.csproj"/><ProjectReference Include="../ShokoAver.Jav/ShokoAver.Jav.csproj"/></ItemGroup>
+  <ItemGroup><Content Include="assets/**" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+</Project>
+

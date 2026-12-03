@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+artifacts/
+work/
+outputs/
+data/
+*.user
+*.log
+*.db3
+.env
+settings-server.json

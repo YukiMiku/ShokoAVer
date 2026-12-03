@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keep the fork reporting the stable version it is based on, so the Web UI
+         and update checks keep treating it as 5.3.3 instead of 1.0.0. -->
+    <Version>5.3.3</Version>
+    <AssemblyVersion>5.3.3.0</AssemblyVersion>
+    <FileVersion>5.3.3.0</FileVersion>
+    <InformationalVersion>tag=v5.3.3,channel=Stable,commit=892461188e5f1cc3cc</InformationalVersion>
+  </PropertyGroup>
+</Project>

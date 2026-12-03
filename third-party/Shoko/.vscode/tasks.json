@@ -1,0 +1,71 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "build",
+                "-f",
+                "net8.0",
+                "${workspaceFolder}/Shoko.CLI/Shoko.CLI.csproj",
+                "/property:GenerateFullPaths=true,Version=${input:version},InformationalVersion=\"channel=debug,commit=${input:commit},date=${input:date}\"",
+                "/consoleloggerparameters:NoSummary"
+            ],
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "publish",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "publish",
+                "${workspaceFolder}/Shoko.CLI/Shoko.CLI.csproj",
+                "/property:GenerateFullPaths=true",
+                "/consoleloggerparameters:NoSummary"
+            ],
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "watch",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "watch",
+                "run",
+                "${workspaceFolder}/Shoko.CLI/Shoko.CLI.csproj",
+                "/property:GenerateFullPaths=true",
+                "/consoleloggerparameters:NoSummary"
+            ],
+            "problemMatcher": "$msCompile"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "version",
+            "type": "promptString",
+            "default": "10.0.0",
+            "description": "The local version to build."
+        },
+        // Open the command prompt (by pressing F1), remove the ">" and paste in "ext install augustocdias.tasks-shell-input" and hit enter.
+        {
+            "id": "commit",
+            "type": "command",
+            "command": "shellCommand.execute",
+            "args": {
+                "command": "git log --format=\"%H\" -n 1",
+                "cwd": "${workspaceFolder}",
+            },
+        },
+        {
+            "id": "date",
+            "type": "command",
+            "command": "shellCommand.execute",
+            "args": {
+                "command": "git log --format=\"%aI\" -n 1",
+                "cwd": "${workspaceFolder}",
+            },
+        },
+    ]
+}

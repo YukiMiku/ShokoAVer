@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/ShokoAver.Core/ShokoAver.Core.csproj"/><ProjectReference Include="../../src/ShokoAver.Jav/ShokoAver.Jav.csproj"/></ItemGroup>
+</Project>
