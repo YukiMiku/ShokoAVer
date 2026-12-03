@@ -75,17 +75,36 @@ public sealed partial class KodiService(ShokoClient client, Func<byte[], byte[]>
             }
         return rows;
     }
+    public async Task<List<KodiRow>> PlanRenameAsync(IEnumerable<string> roots, int season, IProgress<string>? progress, CancellationToken ct)
+    {
+        var directories = roots.ToArray();
+        var rows = await Task.Run(() => PlanRename(directories, season, ct), ct);
+        try
+        {
+            var metadata = (await PlanExportAsync(directories, season, false, progress, ct))
+                .DistinctBy(r => r.Video, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(r => r.Video, StringComparer.OrdinalIgnoreCase);
+            return rows.Select(row => metadata.TryGetValue(row.Video, out var source) && source.EpisodeNfo is not null
+                ? row with { EpisodeNfo = source.EpisodeNfo, SeriesNfo = source.SeriesNfo, SeriesId = source.SeriesId, EpisodeId = source.EpisodeId }
+                : row with { Note = row.Note + "；未取得媒体库分集资料，使用本地 NFO 信息" }).ToList();
+        }
+        catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            return rows.Select(row => row with { Note = row.Note + "；媒体库暂不可用，使用本地 NFO 信息" }).ToList();
+        }
+    }
     public static List<KodiRow> PlanRename(IEnumerable<string> roots, int season, CancellationToken ct)
     {
         var rows = new List<KodiRow>(); var allTargets = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var root in roots) foreach (var video in Files.Videos(root, ct))
             {
                 var stem = Path.Combine(Path.GetDirectoryName(video)!, Path.GetFileNameWithoutExtension(video)); var nfo = stem + ".nfo"; var title = ""; var ep = 0;
-                if (File.Exists(nfo)) try { var xml = Files.ReadXml(nfo); title = xml.Root?.Element("showtitle")?.Value ?? ""; int.TryParse(xml.Root?.Element("episode")?.Value, out ep); } catch (System.Xml.XmlException) { }
+                XDocument? episodeNfo = null;
+                if (File.Exists(nfo)) try { episodeNfo = Files.ReadXml(nfo); title = episodeNfo.Root?.Element("showtitle")?.Value ?? ""; int.TryParse(episodeNfo.Root?.Element("episode")?.Value, out ep); } catch (System.Xml.XmlException) { }
                 var match = EpisodePattern().Match(Path.GetFileNameWithoutExtension(video)); if (ep == 0 && match.Success) int.TryParse(match.Groups[1].Value, out ep);
                 if (title.Length == 0 && match.Success) title = Path.GetFileNameWithoutExtension(video)[..match.Index].Trim(' ', '.', '-', '_');
                 if (title.Length == 0) title = Path.GetFileName(Path.GetDirectoryName(video)) ?? "";
-                if (ep <= 0) { rows.Add(new("SKIP", video, "", title, 0, 0, 0, "NFO 和文件名中均无明确分集号")); continue; }
+                if (ep <= 0) { rows.Add(new KodiRow("SKIP", video, "", title, 0, 0, 0, "NFO 和文件名中均无明确分集号") { EpisodeNfo = episodeNfo }); continue; }
                 var targetStem = Path.Combine(Path.GetDirectoryName(video)!, Files.SafeName(title) + $" S{season:00}E{ep:00}"); var target = targetStem + Path.GetExtension(video);
                 var moves = new List<(string Old, string New)> { (video, target) };
                 foreach (var file in Directory.GetFiles(Path.GetDirectoryName(video)!))
@@ -95,7 +114,7 @@ public sealed partial class KodiService(ShokoClient client, Func<byte[], byte[]>
                 }
                 var status = video.Equals(target, StringComparison.OrdinalIgnoreCase) ? "UNCHANGED" : moves.Any(m => !m.Old.Equals(m.New, StringComparison.OrdinalIgnoreCase) && File.Exists(m.New)) ? "CONFLICT" : "RENAME";
                 foreach (var m in moves) { allTargets.TryGetValue(m.New, out var count); allTargets[m.New] = count + 1; }
-                rows.Add(new KodiRow(status, video, target, title, ep, 0, 0, "只重命名，已有目标不覆盖") { Moves = moves });
+                rows.Add(new KodiRow(status, video, target, title, ep, 0, 0, "只重命名，已有目标不覆盖") { Moves = moves, EpisodeNfo = episodeNfo });
             }
         return rows.Select(r => r.Status == "RENAME" && r.Moves.Any(m => allTargets[m.New] > 1) ? r with { Status = "CONFLICT", Note = "多条计划指向同一个目标" } : r).ToList();
     }

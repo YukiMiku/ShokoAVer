@@ -34,7 +34,7 @@ public sealed partial class MainWindow
             if(drafts.Count>0&&!Ui.Confirm(this,"重新生成会替换当前表格及手动修正。继续？"))return;
             if(!int.TryParse(season.Text,out var s)||s<0||s>999)throw new ArgumentException("季号应为 0–999。");
             if(Directories().Length==0||Directories().Any(x=>!Directory.Exists(x)))throw new ArgumentException("请选择存在的根目录。");
-            var directories=Directories();var requestedInputs=GenerationInputs();var requestedMode=mode.SelectedIndex;var requestedOverwrite=overwrite.IsChecked==true;var rows=requestedMode==0?await new KodiService(shoko).PlanExportAsync(directories,s,requestedOverwrite,Reporter(),ct):await Task.Run(()=>KodiService.PlanRename(directories,s,ct),ct);
+            var directories=Directories();var requestedInputs=GenerationInputs();var requestedMode=mode.SelectedIndex;var requestedOverwrite=overwrite.IsChecked==true;var rows=requestedMode==0?await new KodiService(shoko).PlanExportAsync(directories,s,requestedOverwrite,Reporter(),ct):await new KodiService(shoko).PlanRenameAsync(directories,s,Reporter(),ct);
             drafts=rows.Select(r=>KodiDraft.From(r,s)).ToList();table.ItemsSource=drafts;planMode=requestedMode;planReady=true;generationInputs=requestedInputs;executeButton!.Content=planMode==0?"执行计划 · 写入 NFO / 图片":"执行计划 · 整理改名";executeButton.IsEnabled=drafts.Count>0;if(configExpander is not null)configExpander.IsExpanded=false;UpdatePlanSummary();
         }));
         var apply=Ui.Button("执行计划",()=>Run("执行 Kodi 计划",async ct=>{

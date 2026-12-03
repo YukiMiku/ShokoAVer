@@ -6,6 +6,18 @@ using ShokoAver.Jav;
 if(args.Contains("--people-live"))return await PeopleChecks.LiveAsync();
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("TMDB artwork queues distinct provider IDs for both identity directions without forcing downloads", async()=>{
+        var series=System.Text.Json.JsonSerializer.SerializeToElement(new{IdentitySource=1,IdentityProviderID=37851,IDs=new{TMDB=new{Show=new[]{37851,123,123}}}});
+        Check(TmdbArtwork.ShowIds(series).SequenceEqual(new[]{37851,123}));
+        var auxiliary=System.Text.Json.JsonSerializer.SerializeToElement(new{IdentitySource=0,IdentityProviderID=7518,IDs=new{TMDB=new{Show=new[]{37851}}}});
+        Check(TmdbArtwork.ShowIds(auxiliary).SequenceEqual(new[]{37851}));
+        var h=new ScriptedHandler(HttpStatusCode.NoContent,HttpStatusCode.NoContent);
+        var cache=Path.Combine(Path.GetTempPath(),"ShokoAver-Artwork-"+Guid.NewGuid().ToString("N"));
+        try{using var c=new ShokoClient("http://localhost/api/v3.0/","test",cache,h);await TmdbArtwork.QueueAsync(c,[37851,123,123,0],default);
+            Check(h.Requests.SequenceEqual(new[]{"POST /api/v3.0/Tmdb/Show/37851/Action/DownloadImages","POST /api/v3.0/Tmdb/Show/123/Action/DownloadImages"}));
+            Check(h.Bodies.All(b=>b.Contains("\"Immediate\":false",StringComparison.OrdinalIgnoreCase)&&b.Contains("\"Force\":false",StringComparison.OrdinalIgnoreCase)));
+        }finally{if(Directory.Exists(cache))Directory.Delete(cache,true);}
+    }),
     ("Kodi TMDB merge exports all AniDB parts using episode parent and flattened numbers", KodiMergeChecks.Run),
     ("Actress database parser keeps Japanese names, deduplicates and rejects external profiles",()=>{
         var rows=PersonSourcesClient.ParseHtml("AV女優DB","<a href='/actress/123'><img alt='日本語の名前' src='http://pics.dmm.co.jp/mono/actjpgs/test.jpg'></a><a href='/actress/123'><img alt='duplicate'></a><a href='https://example.com/actress/456'><img alt='wrong'></a><a href='/actress'><img alt='index'></a>");
