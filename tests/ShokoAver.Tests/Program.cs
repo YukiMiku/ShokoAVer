@@ -6,6 +6,7 @@ using ShokoAver.Jav;
 if(args.Contains("--people-live"))return await PeopleChecks.LiveAsync();
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("Kodi TMDB merge exports all AniDB parts using episode parent and flattened numbers", KodiMergeChecks.Run),
     ("Actress database parser keeps Japanese names, deduplicates and rejects external profiles",()=>{
         var rows=PersonSourcesClient.ParseHtml("AV女優DB","<a href='/actress/123'><img alt='日本語の名前' src='http://pics.dmm.co.jp/mono/actjpgs/test.jpg'></a><a href='/actress/123'><img alt='duplicate'></a><a href='https://example.com/actress/456'><img alt='wrong'></a><a href='/actress'><img alt='index'></a>");
         Check(rows.Length==1&&rows[0].Name=="日本語の名前"&&rows[0].Url=="https://actress-db.net/actress/123"&&rows[0].Image.StartsWith("https://pics.dmm.co.jp/"));return Task.CompletedTask;

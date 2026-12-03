@@ -47,8 +47,15 @@ public sealed partial class KodiService(ShokoClient client, Func<byte[], byte[]>
                     var matches = (await client.SendAsync("File/PathEndsWith/" + Uri.EscapeDataString(Path.GetFileName(path)), ct: ct)).Rows();
                     if (matches.Length != 1) { rows.Add(new("SKIP", path, "", "", 0, 0, 0, matches.Length == 0 ? "Shoko 中未匹配" : "存在同名文件，请先消除歧义")); continue; }
                     var refs = matches[0].At("SeriesIDs").Rows(); if (refs.Length != 1) { rows.Add(new("SKIP", path, "", "", 0, 0, 0, "跨系列文件需手动确认")); continue; }
-                    var seriesId = refs[0].Int("SeriesID", "ID"); var eps = refs[0].At("EpisodeIDs").Rows(); if (eps.Length != 1) { rows.Add(new("SKIP", path, "", "", 0, 0, 0, "多集文件暂不自动导出")); continue; }
-                    var episodeId = eps[0].Int("ID"); var episode = await client.SendAsync($"Episode/{episodeId}", ct: ct);
+                    var eps = refs[0].At("EpisodeIDs").Rows(); if (eps.Length != 1) { rows.Add(new("SKIP", path, "", "", 0, 0, 0, "多集文件暂不自动导出")); continue; }
+                    var episodeId = eps[0].Int("ID");
+                    if (episodeId <= 0) { rows.Add(new("SKIP", path, "", "", 0, 0, 0, "文件关联尚未建立本地分集，请先完成导入")); continue; }
+                    var episode = await client.SendAsync($"Episode/{episodeId}", ct: ct);
+                    // File cross-references group by AniDB anime. After a TMDB merge,
+                    // their series ID may be null or refer to an old auxiliary series.
+                    // The episode owns the authoritative parent and flattened number.
+                    var seriesId = episode.Int("IDs", "ParentSeries");
+                    if (seriesId <= 0) { rows.Add(new("ERROR", path, "", "", 0, 0, episodeId, "分集缺少所属系列，无法安全生成 NFO")); continue; }
                     if (!details.TryGetValue(seriesId, out var show)) { show = await client.SendAsync($"Series/{seriesId}", ct: ct); details[seriesId] = show; }
                     var number = episode.Int("Number"); if (number <= 0) { rows.Add(new("SKIP", path, "", "", 0, seriesId, episodeId, "无法确定分集编号")); continue; }
                     var epXml = new XDocument(new XElement("episodedetails", new XElement("title", episode.Text("Name")), new XElement("showtitle", show.Text("Name")), new XElement("season", season), new XElement("episode", number), new XElement("plot", episode.Text("Description")), new XElement("uniqueid", new XAttribute("type", "shoko"), episodeId)));
@@ -64,7 +71,7 @@ public sealed partial class KodiService(ShokoClient client, Func<byte[], byte[]>
                         Thumbnail = episode.At("Images", "Thumbnails").Rows().FirstOrDefault()
                     });
                 }
-                catch (ShokoApiException) { rows.Add(new("ERROR", path, "", "", 0, 0, 0, "无法读取 Shoko 元数据")); }
+                catch (ShokoApiException e) { rows.Add(new("ERROR", path, "", "", 0, 0, 0, $"无法读取 Shoko 元数据（HTTP {e.Status}）")); }
             }
         return rows;
     }

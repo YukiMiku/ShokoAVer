@@ -13,12 +13,12 @@ public sealed class ShokoClient : IDisposable
     private readonly SemaphoreSlim imageGate = new(6);
     public Uri Address { get; }
     public string Key { get; }
-    public ShokoClient(string address, string key, string cacheRoot)
+    public ShokoClient(string address, string key, string cacheRoot, HttpMessageHandler? handler = null)
     {
         Address = new Uri(address.TrimEnd('/') + "/"); Key = key;
         if (Address.Scheme != "https" && !(Address.Scheme == "http" && Address.IsLoopback)) throw new ArgumentException("远程连接必须使用 HTTPS；本机可使用 HTTP。");
         if (Address.UserInfo.Length > 0 || Address.Query.Length > 0) throw new ArgumentException("服务器地址不能含凭据或查询参数。");
-        http = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { BaseAddress = Address, Timeout = TimeSpan.FromSeconds(75) };
+        http = new HttpClient(handler ?? new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { BaseAddress = Address, Timeout = TimeSpan.FromSeconds(75) };
         if (key.Length > 0) http.DefaultRequestHeaders.Add("apikey", key);
         cache = Path.Combine(cacheRoot, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Address.AbsoluteUri)))[..16]); Directory.CreateDirectory(cache);
     }
